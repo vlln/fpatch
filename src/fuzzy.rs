@@ -72,11 +72,12 @@ fn seek_lines(content: &str, pattern: &str) -> Option<(usize, usize, MatchStrate
             .iter()
             .map(|l| l.len() + 1)
             .sum::<usize>();
-        let byte_end = content_lines[line_idx..line_idx + count]
+        let byte_end = (content_lines[line_idx..line_idx + count]
             .iter()
             .map(|l| l.len() + 1)
             .sum::<usize>()
-            + byte_start;
+            + byte_start)
+            .min(content.len());
         // Don't include the trailing newline of the last line
         let byte_len =
             if byte_end > byte_start && content.as_bytes().get(byte_end - 1) == Some(&b'\n') {
@@ -370,5 +371,24 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    #[test]
+    fn test_multi_line_no_trailing_newline() {
+        // File ends without \n — line_range_to_byte_range must not overshoot
+        let content = "line1\n  line2  \nline3";
+        let result = find_match(content, "line2\nline3");
+        // Falls to FullTrim because "  line2  " trimmed = "line2"
+        assert!(matches!(
+            result,
+            MatchResult::Fuzzy {
+                strategy: MatchStrategy::FullTrim,
+                ..
+            }
+        ));
+        // Verify the match range is valid and doesn't panic
+        if let MatchResult::Fuzzy { index, len, .. } = result {
+            assert!(index + len <= content.len());
+        }
     }
 }
