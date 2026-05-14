@@ -1,0 +1,5 @@
+/// <reference path="node.d.ts" />
+/// <reference path="lodash.d.ts" />
+import { foo } from "./foo";
+import { bar } from "./bar";
+import { baz } from "./baz";
