@@ -1,0 +1,52 @@
+{
+    "name": "edit_file",
+    "description": "Apply one or more targeted text replacements to a file. Uses fuzzy matching — minor whitespace or Unicode differences are tolerated automatically. Each edit's oldText is matched against the current file content and replaced with newText. Returns a unified diff of all changes. When oldText is an empty string, newText is appended to the end of the file.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "path": {
+                "type": "string",
+                "description": "Path to the file to edit (relative or absolute)."
+            },
+            "edits": {
+                "type": "array",
+                "description": "One or more targeted replacements. Each edit is matched against the original file content independently — not incrementally. All edits must match non-overlapping regions of the file.",
+                "minItems": 1,
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "oldText": {
+                            "type": "string",
+                            "description": "Exact text to find in the file. It must uniquely identify a single location. The match is fuzzy-tolerant (trailing whitespace, indentation drift, Unicode smart quotes / dashes are normalized automatically). For a pure insertion at the end of the file, use an empty string."
+                        },
+                        "newText": {
+                            "type": "string",
+                            "description": "Replacement text for this targeted edit. If oldText is empty, this text is appended to the end of the file. If newText equals oldText, the edit is skipped with a no_change warning."
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": ["oldText", "newText"]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": ["path", "edits"]
+    },
+    "notes": {
+        "cli": "Pipe this JSON to: fpatch --json <file>",
+        "fuzzy_matching": "If a match requires fuzzy normalization, fpatch emits a fuzzy_match warning on stderr but still applies the edit. If no match is found, fpatch returns text_not_found with candidate suggestions (similar lines from the file) to help the model retry.",
+        "exit_codes": {
+            "0": "All edits applied successfully",
+            "1": "Partial failure (some edits applied, some failed)",
+            "2": "Complete failure (no edits applied, or parse/IO error)"
+        },
+        "openai_format": {
+            "type": "function",
+            "function": {
+                "name": "edit_file",
+                "description": "Apply one or more targeted text replacements to a file...",
+                "parameters": "<input_schema content above>"
+            }
+        }
+    }
+}
